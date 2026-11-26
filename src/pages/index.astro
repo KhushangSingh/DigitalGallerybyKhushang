@@ -1,0 +1,18 @@
+---
+import ProfileGallery from '../components/ProfileGallery.astro';
+import Layout from '../layouts/Layout.astro';
+import { liveGallery } from '../server/studioStore.js';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-cache');
+const content = await liveGallery().catch((error) => {
+  console.error('Could not load the published portfolio:', error.message);
+  Astro.response.status = 503;
+  return null;
+});
+---
+{content ? <ProfileGallery content={content} /> : (
+  <Layout title="Digital Gallery">
+    <p role="status" class="m-auto rounded bg-[#134630] px-5 py-3 text-xl">The gallery is temporarily unavailable. Please try again.</p>
+  </Layout>
+)}

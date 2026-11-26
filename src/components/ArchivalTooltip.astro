@@ -1,0 +1,248 @@
+---
+/**
+ * ArchivalTooltip Component
+ * 
+ * Elegant museum-grade curatorial tooltip system:
+ * - Off-white / antique parchment card background (#FAF5EC)
+ * - Deep walnut sepia ink typography (#382214)
+ * - Delicate archival border with subtle golden glow in dark atmosphere
+ * - Tactile vintage shortcut badges (e.g. [ESC], [←], [→])
+ * - Intelligent viewport clamping & pointing arrow
+ * - Zero ugly native browser OS popups
+ */
+---
+
+<div 
+  id="archival-tooltip" 
+  role="tooltip"
+  aria-hidden="true"
+  class="pointer-events-none fixed z-[999999] opacity-0 transition-[opacity,transform] duration-140 ease-out select-none hidden"
+  style="top: -9999px; left: -9999px;"
+>
+  <div class="archival-tooltip-card relative px-3 py-1.5 rounded-sm bg-[#FFEE32] text-[#121814] border-2 border-black shadow-[3px_3px_0px_#000] flex items-center gap-2 whitespace-nowrap">
+    <!-- Primary Label Text -->
+    <span id="archival-tooltip-text" class="text-xs font-['Mouse_Memoirs'] tracking-wider uppercase select-none font-normal text-[#121814]"></span>
+    
+    <!-- Key Shortcut Badge -->
+    <span id="archival-tooltip-badge" class="hidden text-[11px] font-['Mouse_Memoirs'] tracking-wider px-1.5 py-0.5 rounded bg-[#FF2E93] text-white border border-black select-none font-bold leading-none"></span>
+    
+    <!-- Directional Arrow Carat -->
+    <div id="archival-tooltip-arrow" class="absolute w-2 h-2 bg-[#FFEE32] pointer-events-none rotate-45 border-black"></div>
+  </div>
+</div>
+
+<script is:inline>
+  (function initArchivalTooltip() {
+    let tooltipEl = null;
+    let textEl = null;
+    let badgeEl = null;
+    let arrowEl = null;
+    let activeTarget = null;
+    let showTimer = null;
+    let hideTimer = null;
+
+    function getElements() {
+      if (!tooltipEl) {
+        tooltipEl = document.getElementById('archival-tooltip');
+        if (tooltipEl) {
+          textEl = document.getElementById('archival-tooltip-text');
+          badgeEl = document.getElementById('archival-tooltip-badge');
+          arrowEl = document.getElementById('archival-tooltip-arrow');
+        }
+      }
+      return tooltipEl;
+    }
+
+    // Strip and format shortcut expressions (e.g. "(Esc)", "[ESC]", "(←)")
+    function parseTooltipContent(rawText) {
+      if (!rawText) return { label: '', badge: '' };
+      const trimmed = rawText.trim();
+      const shortcutMatch = trimmed.match(/\s*(\([A-Za-z0-9←→↑↓\s/+-]+\)|\[[A-Za-z0-9←→↑↓\s/+-]+\])\s*$/);
+      
+      if (shortcutMatch) {
+        const badgeRaw = shortcutMatch[1].slice(1, -1).trim();
+        const label = trimmed.slice(0, shortcutMatch.index).trim();
+        return { label, badge: badgeRaw.toUpperCase() };
+      }
+      return { label: trimmed, badge: '' };
+    }
+
+    function hideTooltip() {
+      if (showTimer) {
+        clearTimeout(showTimer);
+        showTimer = null;
+      }
+      if (!tooltipEl) return;
+      tooltipEl.style.opacity = '0';
+      hideTimer = setTimeout(() => {
+        if (tooltipEl) {
+          tooltipEl.classList.add('hidden');
+          tooltipEl.style.top = '-9999px';
+          tooltipEl.style.left = '-9999px';
+        }
+      }, 140);
+      activeTarget = null;
+    }
+
+    function positionAndShow(target) {
+      if (!getElements() || !target) return;
+      if (!document.contains(target)) {
+        hideTooltip();
+        return;
+      }
+
+      const tooltipText = target.getAttribute('data-tooltip') || target.getAttribute('title');
+      if (!tooltipText || !tooltipText.trim()) {
+        hideTooltip();
+        return;
+      }
+
+      // If native title is present, remove it immediately to avoid OS default tooltip
+      if (target.hasAttribute('title')) {
+        target.setAttribute('data-tooltip', target.getAttribute('title'));
+        target.removeAttribute('title');
+      }
+
+      const { label, badge } = parseTooltipContent(tooltipText);
+      textEl.textContent = label;
+
+      if (badge) {
+        badgeEl.textContent = badge;
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+
+      // Reveal hidden element to measure dimensions
+      tooltipEl.classList.remove('hidden');
+      tooltipEl.style.opacity = '0';
+      tooltipEl.style.transform = 'translateY(2px)';
+
+      const rect = target.getBoundingClientRect();
+      const tooltipRect = tooltipEl.getBoundingClientRect();
+      const gap = 8;
+      const padding = 10;
+
+      // Smart vertical placement (support explicit data-tooltip-position="bottom" or "top", with viewport safety)
+      const requestedPosition = target.getAttribute('data-tooltip-position') || target.getAttribute('data-tooltip-placement');
+      let placement = requestedPosition === 'bottom' ? 'bottom' : 'top';
+      if (placement === 'top' && rect.top - tooltipRect.height - gap < 12) {
+        placement = 'bottom';
+      } else if (placement === 'bottom' && rect.bottom + tooltipRect.height + gap > window.innerHeight - 12) {
+        placement = 'top';
+      }
+
+      const top = placement === 'top' 
+        ? rect.top - tooltipRect.height - gap 
+        : rect.bottom + gap;
+
+      const targetCenterX = rect.left + rect.width / 2;
+      let left = targetCenterX - tooltipRect.width / 2;
+
+      // Clamp X inside viewport
+      const minX = padding;
+      const maxX = Math.max(minX, window.innerWidth - tooltipRect.width - padding);
+      left = Math.max(minX, Math.min(maxX, left));
+
+      // Arrow position relative to card
+      let arrowX = targetCenterX - left;
+      arrowX = Math.max(10, Math.min(tooltipRect.width - 18, arrowX));
+
+      tooltipEl.style.top = `${Math.round(top)}px`;
+      tooltipEl.style.left = `${Math.round(left)}px`;
+
+      if (placement === 'top') {
+        arrowEl.style.top = '';
+        arrowEl.style.bottom = '-5px';
+        arrowEl.className = 'absolute w-2 h-2 bg-[#FFEE32] border-b-2 border-r-2 border-black rotate-45 pointer-events-none';
+        tooltipEl.style.transform = 'translateY(2px)';
+      } else {
+        arrowEl.style.bottom = '';
+        arrowEl.style.top = '-5px';
+        arrowEl.className = 'absolute w-2 h-2 bg-[#FFEE32] border-t-2 border-l-2 border-black rotate-45 pointer-events-none';
+        tooltipEl.style.transform = 'translateY(-2px)';
+      }
+      arrowEl.style.left = `${Math.round(arrowX - 4)}px`;
+
+      // Smooth enter animation
+      requestAnimationFrame(() => {
+        tooltipEl.style.transform = 'translateY(0)';
+        tooltipEl.style.opacity = '1';
+      });
+    }
+
+    // Convert all [title] attributes to [data-tooltip] across the document
+    function scanAndSanitizeTitles() {
+      const titled = document.querySelectorAll('[title]');
+      titled.forEach(el => {
+        const val = el.getAttribute('title');
+        if (val && val.trim()) {
+          el.setAttribute('data-tooltip', val);
+          el.removeAttribute('title');
+        }
+      });
+    }
+
+    // Global Event Delegation Listeners
+    function handlePointerOver(e) {
+      // Only show tooltips on fine pointer devices (mice / trackpads), ignore touch
+      if (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        return;
+      }
+
+      const target = e.target && e.target.closest ? e.target.closest('[data-tooltip], [title]') : null;
+      if (!target) return;
+
+      // Convert title attribute immediately if present
+      if (target.hasAttribute('title')) {
+        const t = target.getAttribute('title');
+        if (t && t.trim()) {
+          target.setAttribute('data-tooltip', t);
+          target.removeAttribute('title');
+        }
+      }
+
+      if (activeTarget === target) return;
+      activeTarget = target;
+
+      if (showTimer) clearTimeout(showTimer);
+      if (hideTimer) clearTimeout(hideTimer);
+
+      showTimer = setTimeout(() => {
+        positionAndShow(target);
+      }, 100);
+    }
+
+    function handlePointerOut(e) {
+      if (!activeTarget) return;
+      const related = e.relatedTarget;
+      if (related && activeTarget.contains(related)) return;
+      hideTooltip();
+    }
+
+    function handleInteractionDismiss() {
+      hideTooltip();
+    }
+
+    // Initialize listeners
+    document.addEventListener('pointerover', handlePointerOver, { passive: true });
+    document.addEventListener('pointerout', handlePointerOut, { passive: true });
+    document.addEventListener('pointerdown', handleInteractionDismiss, { passive: true });
+    document.addEventListener('scroll', handleInteractionDismiss, { passive: true, capture: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideTooltip();
+    }, { passive: true });
+
+    // Sanitize on load & transitions
+    scanAndSanitizeTitles();
+    document.addEventListener('astro:after-swap', () => {
+      scanAndSanitizeTitles();
+      hideTooltip();
+    });
+    document.addEventListener('astro:page-load', scanAndSanitizeTitles);
+    document.addEventListener('DOMContentLoaded', scanAndSanitizeTitles);
+
+    // Keep checking periodically for newly mounted React components with title attributes
+    setInterval(scanAndSanitizeTitles, 1000);
+  })();
+</script>

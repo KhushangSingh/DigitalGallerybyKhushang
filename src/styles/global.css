@@ -1,0 +1,222 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Mouse Memoirs';
+  src: url('/fonts/mouse-memoirs.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: 'Mouse Memoirs', sans-serif;
+  --font-body: var(--font-display);
+  --font-sans: var(--font-display);
+  --font-serif: var(--font-display);
+  --font-mono: 'Mouse Memoirs', monospace, sans-serif;
+}
+
+:root {
+  /* Green Self-Healing Cutting Mat Theme */
+  --bg-ground: #134630;
+  --bg-mat: #134630;
+  --bg-paper: #FAF8F2;
+  --text-primary: #FAF9F5;
+  --text-dark: #121814;
+  --text-muted: #BCE2CB;
+  
+  /* Maximalist & Funky Studio Palette */
+  --neon-yellow: #FFEE32;
+  --neon-pink: #FF2E93;
+  --neon-cyan: #00F0FF;
+  --neon-lime: #4EFA4B;
+  --neon-orange: #FF5E00;
+  --tape-kraft: #F6E7B9;
+  --accent: #FFEE32;
+  --accent-funky: #FF2E93;
+  --border-bold: #121814;
+  --card-surface: #1E553D;
+  --border-subtle: rgba(160, 240, 190, 0.25);
+  --book-shadow: rgba(0, 0, 0, 0.45);
+  --shelf-wood: #0C2E1F;
+  --font-display: 'Mouse Memoirs', sans-serif;
+  --font-body: var(--font-display);
+}
+
+:root.dark, html.dark {
+  --bg-ground: #0A2619;
+  --bg-mat: #0A2619;
+  --bg-paper: #1B2B22;
+  --text-primary: #F0FBF4;
+  --text-dark: #0A140F;
+  --text-muted: #85B99B;
+  --card-surface: #123624;
+  --border-subtle: rgba(140, 225, 175, 0.18);
+  --book-shadow: rgba(0, 0, 0, 0.7);
+  --shelf-wood: #05170F;
+}
+
+html, body {
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden !important;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font-display);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--bg-ground);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  overflow: hidden !important;
+  margin: 0;
+  padding: 0;
+  -webkit-overflow-scrolling: touch;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Display typography */
+.font-mouse, .font-display, h1, h2, h3, .btn-primary, .title-bold {
+  font-family: 'Mouse Memoirs', sans-serif !important;
+  letter-spacing: 0.03em;
+}
+
+
+/* 3D Transform Utilities */
+.preserve-3d {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.perspective-1400 {
+  perspective: 1400px;
+}
+
+.perspective-2000 {
+  perspective: 2000px;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.backface-visible {
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+/* ========================================================================= */
+/* Funky Maximalist & Studio Aesthetic Components                            */
+/* ========================================================================= */
+
+/* Washi Tape Accent Strips */
+.washi-tape-yellow {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 238, 50, 0.88),
+    rgba(255, 238, 50, 0.88) 10px,
+    rgba(255, 245, 120, 0.90) 10px,
+    rgba(255, 245, 120, 0.90) 20px
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(1px);
+}
+
+.washi-tape-pink {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(255, 46, 147, 0.85),
+    rgba(255, 46, 147, 0.85) 8px,
+    rgba(255, 90, 175, 0.90) 8px,
+    rgba(255, 90, 175, 0.90) 16px
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.washi-tape-kraft {
+  background: rgba(246, 231, 185, 0.88);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(1px);
+}
+
+/* Funky Neo-Brutalist Sticker / Badge */
+.funky-badge {
+  font-family: 'Mouse Memoirs', sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 2px solid #121814;
+  box-shadow: 3px 3px 0px #121814;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.funky-badge:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #121814;
+}
+
+/* Funky Punchy Action Button */
+.funky-button {
+  font-family: 'Mouse Memoirs', sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 2.5px solid #121814;
+  box-shadow: 4px 4px 0px #121814;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.funky-button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #121814;
+}
+
+.funky-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #121814;
+}
+
+/* Studio Desk Sticky Note */
+.sticky-note {
+  background: #FFF9A6;
+  color: #1A1A1A;
+  box-shadow: 4px 6px 16px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-display);
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(10, 38, 25, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: #FFEE32;
+  border: 1.5px solid #121814;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF2E93;
+}
+
+/* View transitions */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

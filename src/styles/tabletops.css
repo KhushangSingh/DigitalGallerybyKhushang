@@ -1,0 +1,68 @@
+#gallery-studio-surface,
+#gallery-studio-photo {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#gallery-studio-photo {
+  z-index: 1;
+  display: none;
+  background-color: #262522;
+  background-image: var(--tabletop-photo);
+  background-size: cover;
+  background-position: center;
+}
+
+html[data-tabletop="white"], .tabletop-sample[data-finish="white"] {
+  --tabletop-photo: linear-gradient(#fff9, #fff9), url('/tabletops/white.webp');
+}
+html[data-tabletop="brown"], .tabletop-sample[data-finish="brown"] {
+  --tabletop-photo: linear-gradient(#1b0b0436, #1b0b0436), url('/tabletops/brown.webp');
+}
+html[data-tabletop="black"], .tabletop-sample[data-finish="black"] {
+  --tabletop-photo: linear-gradient(#0005, #0005), url('/tabletops/black.webp');
+}
+html[data-tabletop="leather"], .tabletop-sample[data-finish="leather"] {
+  --tabletop-photo: linear-gradient(#150d0630, #150d0630), url('/tabletops/leather.webp');
+}
+html[data-tabletop="oak"], .tabletop-sample[data-finish="oak"] {
+  --tabletop-photo: linear-gradient(#fff4, #fff4), url('/tabletops/oak.webp');
+}
+html[data-tabletop]:not([data-tabletop="green"], [data-tabletop="blue"]) #gallery-cutting-mat {
+  display: none;
+}
+html[data-tabletop]:not([data-tabletop="green"], [data-tabletop="blue"]) #gallery-studio-photo {
+  display: block;
+}
+html[data-tabletop="blue"] #gallery-cutting-mat {
+  filter: hue-rotate(84deg);
+}
+html.dark #gallery-studio-photo {
+  filter: brightness(0.57);
+}
+.tabletop-sample {
+  background-image: var(--tabletop-photo);
+  background-size: cover;
+  background-position: center;
+}
+.tabletop-sample[data-finish="green"], .tabletop-sample[data-finish="blue"] {
+  background-color: #164633;
+  background-image: linear-gradient(#a0dda054 1px, transparent 1px), linear-gradient(90deg, #a0dda054 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.tabletop-sample[data-finish="blue"] {
+  background-color: #153c64;
+}
+
+.profile-gallery-name { color: #fff; text-shadow: 3px 3px 0 #121814; }
+.profile-gallery-summary { color: #e0fae9; text-shadow: 0 1px 2px #14261c; }
+html:not(.dark):is([data-tabletop="white"], [data-tabletop="oak"]) .profile-gallery-name {
+  color: #16382b;
+  text-shadow: 2px 2px 0 #fff;
+}
+html:not(.dark):is([data-tabletop="white"], [data-tabletop="oak"]) .profile-gallery-summary {
+  color: #1b4938;
+  text-shadow: 1px 1px 0 #fff;
+  filter: none;
+}

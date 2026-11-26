@@ -1,0 +1,213 @@
+---
+/**
+ * CuttingMatBackground.astro
+ * Authentic Light Green Self-Healing Craft & Rotary Cutting Mat
+ * Complete with inch/half-inch grids, angle guidelines (30°, 45°, 60°),
+ * edge rulers with numeric tick marks, and scattered studio stationery
+ * (Micron fineliner, wooden HB pencil, brush marker, watercolor brush, clips & eraser).
+ */
+---
+
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none" aria-hidden="true">
+  {/* Base Self-Healing Mat Background with Vinyl Sheen (Lighter Green Tone) */}
+  <div class="absolute inset-0 bg-[#1D593D] dark:bg-[#14422B] transition-colors duration-400"></div>
+
+  {/* SVG Mat Grid, Rulers, Angle Guides, and Tick Marks */}
+  <svg 
+    class="absolute inset-0 w-full h-full opacity-90 transition-opacity" 
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      {/* 10px Sub-grid pattern */}
+      <pattern id="cutting-mat-subgrid" width="10" height="10" patternUnits="userSpaceOnUse">
+        <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(145, 230, 180, 0.22)" stroke-width="0.75" />
+      </pattern>
+
+      {/* 50px Major Inch-grid pattern with crosshair marks */}
+      <pattern id="cutting-mat-grid" width="50" height="50" patternUnits="userSpaceOnUse">
+        <rect width="50" height="50" fill="url(#cutting-mat-subgrid)" />
+        <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(175, 245, 205, 0.52)" stroke-width="1.5" />
+        {/* Subtle grid intersection crosshairs */}
+        <path d="M 23 25 L 27 25 M 25 23 L 25 27" stroke="rgba(175, 245, 205, 0.7)" stroke-width="1" />
+      </pattern>
+
+      {/* Repeating Diagonal 45-degree angle guideline pattern */}
+      <pattern id="angle-lines-45" width="200" height="200" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="200" x2="200" y2="0" stroke="rgba(175, 245, 205, 0.22)" stroke-width="1" stroke-dasharray="4,4" />
+      </pattern>
+
+      {/* Stationery drop shadow filter */}
+      <filter id="desk-shadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#071910" flood-opacity="0.55" />
+      </filter>
+      <filter id="pen-shadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="4" dy="8" stdDeviation="6" flood-color="#071910" flood-opacity="0.6" />
+      </filter>
+    </defs>
+
+    {/* Primary 50px Mat Grid */}
+    <rect width="100%" height="100%" fill="url(#cutting-mat-grid)" />
+
+    {/* 45-degree Angle Guidelines overlay */}
+    <rect width="100%" height="100%" fill="url(#angle-lines-45)" opacity="0.75" />
+
+    {/* Centered Cutting Compass Concentric Circles */}
+    <g class="transform" opacity="0.32">
+      <circle cx="50%" cy="50%" r="80" fill="none" stroke="rgba(185, 250, 215, 0.65)" stroke-width="1" stroke-dasharray="5,5" />
+      <circle cx="50%" cy="50%" r="160" fill="none" stroke="rgba(185, 250, 215, 0.6)" stroke-width="1.2" stroke-dasharray="6,6" />
+      <circle cx="50%" cy="50%" r="260" fill="none" stroke="rgba(185, 250, 215, 0.5)" stroke-width="1.2" stroke-dasharray="6,6" />
+      <circle cx="50%" cy="50%" r="380" fill="none" stroke="rgba(185, 250, 215, 0.4)" stroke-width="1.5" stroke-dasharray="8,8" />
+    </g>
+
+    {/* 30° / 45° / 60° Angle Dial Lines */}
+    <g opacity="0.28" stroke="rgba(185, 250, 215, 0.75)" stroke-width="1.2" stroke-dasharray="6,4">
+      <line x1="50%" y1="50%" x2="10%" y2="20%" />
+      <line x1="50%" y1="50%" x2="90%" y2="20%" />
+      <line x1="50%" y1="50%" x2="20%" y2="85%" />
+      <line x1="50%" y1="50%" x2="80%" y2="85%" />
+    </g>
+  </svg>
+
+  {/* Authentic Self-Healing Mat Top Ruler (Inches & Numbers) */}
+  <div class="absolute top-0 left-0 right-0 h-7 border-b border-[#5DB98A]/50 bg-[#164D33]/70 dark:bg-[#0D2D1D]/80 flex items-center px-4 overflow-hidden">
+    <div class="flex items-end justify-between w-full font-mono text-[9px] text-[#B8F2D0]/85 tracking-wider">
+      {Array.from({ length: 32 }).map((_, i) => (
+        <div class="flex flex-col items-center flex-1">
+          <span class="text-[8px] font-['Mouse_Memoirs'] text-[#D4FDE0]">{i}</span>
+          <div class={`w-[1px] bg-[#7BD4A2]/75 ${i % 2 === 0 ? 'h-3' : 'h-1.5'}`}></div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {/* Authentic Self-Healing Mat Left Ruler (Inches & Numbers) */}
+  <div class="absolute top-7 bottom-7 left-0 w-7 border-r border-[#5DB98A]/50 bg-[#164D33]/70 dark:bg-[#0D2D1D]/80 flex flex-col justify-between py-2 overflow-hidden">
+    {Array.from({ length: 22 }).map((_, i) => (
+      <div class="flex items-center justify-between w-full px-1">
+        <span class="text-[8px] font-['Mouse_Memoirs'] text-[#D4FDE0]">{i}</span>
+        <div class={`h-[1px] bg-[#7BD4A2]/75 ${i % 2 === 0 ? 'w-3' : 'w-1.5'}`}></div>
+      </div>
+    ))}
+  </div>
+
+  {/* Authentic Self-Healing Mat Bottom Ruler */}
+  <div class="absolute bottom-0 left-0 right-0 h-7 border-t border-[#5DB98A]/50 bg-[#164D33]/70 dark:bg-[#0D2D1D]/80 flex items-center px-4 overflow-hidden">
+    <div class="flex items-start justify-between w-full font-mono text-[9px] text-[#B8F2D0]/85 tracking-wider">
+      {Array.from({ length: 32 }).map((_, i) => (
+        <div class="flex flex-col items-center flex-1">
+          <div class={`w-[1px] bg-[#7BD4A2]/75 ${i % 2 === 0 ? 'h-3' : 'h-1.5'}`}></div>
+          <span class="text-[8px] font-['Mouse_Memoirs'] text-[#D4FDE0]">{i}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {/* Mat Branding Stamp in Bottom-Right Corner */}
+  <div class="absolute bottom-9 right-10 pointer-events-none opacity-45 font-['Mouse_Memoirs'] tracking-wider text-[11px] text-[#D4FDE0] uppercase">
+    <span>STUDIO WORKBENCH · 24 × 36 INCH</span>
+  </div>
+
+  {/* ========================================================================= */}
+  {/* SCATTERED STUDIO STATIONERY ITEMS ON THE CUTTING MAT                      */}
+  {/* ========================================================================= */}
+
+  {/* 1. BOTTOM-LEFT: Sakura Pigma Micron 05 Fineliner & HB Drafting Pencil */}
+  <div class="absolute bottom-10 left-10 sm:left-14 w-64 h-36 pointer-events-none z-10 hidden sm:block opacity-90">
+    <svg viewBox="0 0 260 140" class="w-full h-full overflow-visible">
+      {/* A. Sakura Micron 05 Fineliner Pen (Tilted ~ -16deg) */}
+      <g transform="translate(18, 55) rotate(-16)" filter="url(#pen-shadow)">
+        {/* Pen Barrel (Cream / Matte Off-White) */}
+        <rect x="30" y="-5" width="130" height="10" rx="1.5" fill="#E8DEC8" stroke="#3A3225" stroke-width="0.8" />
+        {/* Pen Endcap */}
+        <path d="M 30 -5 L 24 -4 Q 21 0 24 4 L 30 5 Z" fill="#2C261C" />
+        {/* Pen Text Markings */}
+        <text x="50" y="2" font-family="monospace" font-size="4.2" fill="#3D3220" font-weight="bold" letter-spacing="0.5">PIGMA MICRON 05</text>
+        <rect x="120" y="-3.5" width="22" height="7" fill="#2C261C" rx="0.5" />
+        <text x="123" y="1.5" font-family="sans-serif" font-size="3.5" fill="#E8DEC8" font-weight="bold">0.45mm</text>
+        {/* Grip Section */}
+        <rect x="160" y="-4.5" width="16" height="9" fill="#2C261C" rx="1" />
+        {/* Metal Needle Nib Collar */}
+        <rect x="176" y="-2" width="7" height="4" fill="#D0D5DD" stroke="#667085" stroke-width="0.5" />
+        {/* Ultra-fine needle nib */}
+        <rect x="183" y="-0.8" width="8" height="1.6" fill="#475467" />
+        <line x1="191" y1="0" x2="192" y2="0" stroke="#000" stroke-width="1.2" />
+      </g>
+
+      {/* B. Classic Yellow Wooden HB Pencil (Tilted ~ -8deg, overlapping below) */}
+      <g transform="translate(12, 105) rotate(-7)" filter="url(#desk-shadow)">
+        {/* Yellow Hexagonal Body */}
+        <rect x="35" y="-4.5" width="135" height="9" fill="#E5A93C" stroke="#2B1A05" stroke-width="0.8" />
+        <line x1="35" y1="-1.5" x2="170" y2="-1.5" stroke="#FCE588" stroke-width="1" />
+        <line x1="35" y1="1.5" x2="170" y2="1.5" stroke="#BF821D" stroke-width="1" />
+        {/* Gold Stamp on Pencil */}
+        <text x="65" y="2" font-family="'Mouse_Memoirs', sans-serif" font-size="5" fill="#603808">★ STUDIO GRAPHITE · HB ★</text>
+        {/* Sharpened Cedar Wood Cone */}
+        <polygon points="170,-4.5 170,4.5 192,0" fill="#DDB88C" stroke="#2B1A05" stroke-width="0.6" />
+        {/* Graphite Tip */}
+        <polygon points="186,-1.4 186,1.4 194,0" fill="#25272B" />
+        {/* Brass Ferrule */}
+        <rect x="25" y="-5" width="10" height="10" fill="#D4AF37" stroke="#2B1A05" stroke-width="0.7" />
+        <line x1="28" y1="-5" x2="28" y2="5" stroke="#7A5E0B" stroke-width="0.7" />
+        <line x1="32" y1="-5" x2="32" y2="5" stroke="#7A5E0B" stroke-width="0.7" />
+        {/* Pink Rubber Eraser */}
+        <path d="M 25 -4.8 L 13 -4.8 Q 9 0 13 4.8 L 25 4.8 Z" fill="#E88288" stroke="#2B1A05" stroke-width="0.8" />
+      </g>
+    </svg>
+  </div>
+
+  {/* 2. BOTTOM-RIGHT: Dual-Tip Brush Marker & Fine Watercolor Paintbrush */}
+  <div class="absolute bottom-10 right-14 sm:right-20 w-64 h-36 pointer-events-none z-10 hidden sm:block opacity-90">
+    <svg viewBox="0 0 260 140" class="w-full h-full overflow-visible">
+      {/* A. Dual-Tip Black Brush Marker (Tilted ~ 18deg) */}
+      <g transform="translate(60, 40) rotate(18)" filter="url(#pen-shadow)">
+        {/* Marker Body (Matte Slate Black) */}
+        <rect x="20" y="-6" width="130" height="12" rx="2" fill="#1C1F24" stroke="#0B0D0E" stroke-width="0.8" />
+        {/* Colored Ring Identifier (Vibrant Cyan) */}
+        <rect x="24" y="-6" width="8" height="12" fill="#00E5FF" />
+        <text x="45" y="3" font-family="'Mouse_Memoirs', sans-serif" font-size="5.5" fill="#8B95A5" letter-spacing="0.5">DUAL BRUSH · CHISEL / NIB</text>
+        {/* Brush Cap / Tip Joint */}
+        <rect x="145" y="-5" width="10" height="10" rx="1" fill="#2D333B" />
+        {/* Flexible Fiber Brush Nib */}
+        <path d="M 155 -3.5 Q 165 -1 170 0 Q 165 1 155 3.5 Z" fill="#00E5FF" stroke="#0097A7" stroke-width="0.6" />
+      </g>
+
+      {/* B. Wooden Watercolor Artist Brush (Tilted ~ 26deg) */}
+      <g transform="translate(45, 80) rotate(26)" filter="url(#desk-shadow)">
+        {/* Tapered Wooden Handle */}
+        <polygon points="10,-2 135,-3.8 135,3.8 10,2" fill="#A86230" stroke="#3D1D08" stroke-width="0.7" />
+        <line x1="10" y1="0" x2="135" y2="0" stroke="#D99B6C" stroke-width="0.8" />
+        {/* Chrome / Nickel Ferrule */}
+        <rect x="135" y="-4.2" width="22" height="8.4" rx="0.5" fill="#D0D5DD" stroke="#344054" stroke-width="0.8" />
+        <line x1="140" y1="-4.2" x2="140" y2="4.2" stroke="#98A2B3" stroke-width="0.7" />
+        <line x1="150" y1="-4.2" x2="150" y2="4.2" stroke="#98A2B3" stroke-width="0.7" />
+        {/* Sable Brush Bristles with Wet Flame Tip */}
+        <path d="M 157 -4 Q 170 -3.5 178 0 Q 170 3.5 157 4 Z" fill="#2A1B0E" stroke="#120A05" stroke-width="0.6" />
+        <path d="M 166 -1.8 Q 175 0 178 0 Q 175 0 166 1.8 Z" fill="#E88225" opacity="0.8" />
+      </g>
+    </svg>
+  </div>
+
+  {/* 3. TOP-LEFT DESK CORNER (Just beneath Artist Name): Brass Paperclip & Soft Eraser */}
+  <div class="absolute top-24 left-10 w-24 h-20 pointer-events-none z-10 hidden md:block opacity-80">
+    <svg viewBox="0 0 100 80" class="w-full h-full overflow-visible">
+      {/* Rectangular Artist Kneaded / Vinyl Eraser */}
+      <g transform="translate(20, 25) rotate(-14)" filter="url(#desk-shadow)">
+        <rect x="0" y="0" width="36" height="22" rx="2" fill="#F4EFE6" stroke="#2C2419" stroke-width="0.8" />
+        <text x="6" y="14" font-family="'Mouse_Memoirs', sans-serif" font-size="6.5" fill="#807260">MONO</text>
+        <rect x="0" y="0" width="12" height="22" fill="#1C1F24" rx="1" />
+        <rect x="4" y="2" width="4" height="18" fill="#00E5FF" />
+      </g>
+
+      {/* Brass Paperclip lying beside */}
+      <g transform="translate(62, 38) rotate(35)" filter="url(#desk-shadow)">
+        <path d="M 5,20 L 5,6 A 4,4 0 0,1 13,6 L 13,24 A 6,6 0 0,1 1,24 L 1,9" 
+              fill="none" stroke="#E5B842" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M 5,20 L 5,6 A 4,4 0 0,1 13,6 L 13,24 A 6,6 0 0,1 1,24 L 1,9" 
+              fill="none" stroke="#FFF0A0" stroke-width="0.6" stroke-linecap="round" />
+      </g>
+    </svg>
+  </div>
+
+  {/* Subtle realistic blade cuts & scratches on mat surface */}
+  <div class="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(circle_at_30%_40%,rgba(255,255,255,0.06)_0%,transparent_50%)]"></div>
+</div>

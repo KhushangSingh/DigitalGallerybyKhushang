@@ -1,0 +1,11 @@
+---
+import ProfileGallery from '../../components/ProfileGallery.astro';
+import { currentOwner } from '../../server/studioAuth.js';
+import { draftGallery } from '../../server/studioStore.js';
+
+export const prerender = false;
+const account = await currentOwner(Astro);
+if (!account) return Astro.redirect('/studio/sign-in/');
+const { content } = await draftGallery(account.db);
+---
+<ProfileGallery content={content} preview={true} />

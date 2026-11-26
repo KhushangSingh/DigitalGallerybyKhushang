@@ -1,0 +1,30 @@
+---
+import ArtGallery from './ArtGallery.jsx';
+import StudioBulbRope from './StudioBulbRope.jsx';
+import Layout from '../layouts/Layout.astro';
+import { galleryBooks } from '../utils/studioImages.js';
+
+const { content, preview = false } = Astro.props;
+const { name, description, tabletop, theme } = content.profile;
+const books = galleryBooks(content, preview);
+---
+
+<Layout title={name + ' · Digital Gallery'} description={description || undefined}
+  tabletop={tabletop} defaultTheme={theme}>
+  <div class="relative h-full w-full overflow-hidden select-none">
+    <header class="profile-gallery-heading absolute top-6 left-6 z-30 max-w-[calc(100vw-7rem)] sm:top-8 sm:left-10 md:top-10 md:left-14">
+      <div class="w-24 sm:w-32 h-4 sm:h-5 washi-tape-yellow -rotate-3 mb-1 -ml-2 rounded-[1px] opacity-90 border-x border-black/20" aria-hidden="true"></div>
+      <h1 class="profile-gallery-name text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal leading-none tracking-wide [overflow-wrap:anywhere]">
+        <a href={preview ? '/studio/preview/' : '/'}>{name}</a>
+      </h1>
+      {description && <p class="profile-gallery-summary mt-1 max-w-sm text-lg leading-snug">{description}</p>}
+      {preview && <a class="mt-2 inline-flex min-h-11 items-center rounded-md border border-black bg-[#ffee60] px-3 text-lg text-[#182330]" href="/studio/">
+        Draft preview · Back to studio
+      </a>}
+    </header>
+    <StudioBulbRope client:load />
+    <section aria-label="Bookshelf" class="relative z-20 flex h-full w-full items-center justify-center overflow-hidden pointer-events-none">
+      <ArtGallery client:only="react" books={books} />
+    </section>
+  </div>
+</Layout>

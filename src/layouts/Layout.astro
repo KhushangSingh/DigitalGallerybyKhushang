@@ -1,0 +1,283 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import CuttingMatBackground from '../components/CuttingMatBackground.astro';
+import ArchivalTooltip from '../components/ArchivalTooltip.astro';
+import '../styles/global.css';
+import '../styles/tabletops.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  studio?: boolean;
+  tabletop?: string;
+  defaultTheme?: string;
+}
+
+const {
+  studio = true,
+  tabletop = 'green',
+  defaultTheme = 'light',
+  title = "Khushang Singh · My Digital Gallery · Raw Sketches & Studio Works",
+  description = "A maximalist, funky digital studio showcasing raw sketches, preliminary studies, rough doodles, and creative experiments by Khushang Singh."
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" class="h-full overflow-hidden" data-tabletop={tabletop}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    
+    <link rel="preload" href="/fonts/mouse-memoirs.ttf" as="font" type="font/ttf" crossorigin>
+
+    <!-- Preload Lamp Textures -->
+    <link rel="preload" href="/images/lamp-lit.webp" as="image" type="image/webp">
+    <link rel="preload" href="/images/lamp-unlit.webp" as="image" type="image/webp">
+
+    <ClientRouter />
+    
+    <script is:inline>
+      // Apply theme on initial load and across Astro view transitions
+      function updateThemeUI() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const lightLamp = document.getElementById('theme-lamp-light');
+        const darkLamp = document.getElementById('theme-lamp-dark');
+        const btn = document.getElementById('theme-toggle-btn');
+
+        if (lightLamp && darkLamp) {
+          if (isDark) {
+            lightLamp.classList.add('hidden');
+            darkLamp.classList.remove('hidden');
+          } else {
+            lightLamp.classList.remove('hidden');
+            darkLamp.classList.add('hidden');
+          }
+        }
+        if (btn) {
+          btn.setAttribute('data-tooltip', isDark ? "Turn on studio lamp" : "Turn off studio lamp");
+          btn.removeAttribute('title');
+        }
+      }
+
+      function applyTheme() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const themeParam = urlParams.get('theme');
+        const surface = document.getElementById('gallery-studio-surface');
+        let saved;
+        try { saved = localStorage.getItem('art-portfolio-theme'); } catch {}
+        const theme = themeParam || saved || surface?.dataset.defaultTheme || 'light';
+        document.documentElement.dataset.tabletop = surface?.dataset.tabletop || 'green';
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+        updateThemeUI();
+      }
+
+      applyTheme();
+      document.addEventListener('astro:after-swap', applyTheme);
+      document.addEventListener('DOMContentLoaded', updateThemeUI);
+    </script>
+  </head>
+  <body class="w-full h-screen sm:h-dvh overflow-hidden flex flex-col selection:bg-[#FFEE32] selection:text-[#121814] bg-[#1D593D] text-[var(--text-primary)]">
+    <!-- Green Self-Healing Craft Cutting Mat Background -->
+    {studio && (
+      <div id="gallery-studio-surface" data-tabletop={tabletop} data-default-theme={defaultTheme}>
+        <div id="gallery-cutting-mat"><CuttingMatBackground /></div>
+        <div id="gallery-studio-photo" aria-hidden="true"></div>
+      </div>
+    )}
+
+    <!-- Luminous Studio Lamp Flare Bloom Overlay -->
+    <div id="lamp-flare-bloom" class="pointer-events-none fixed z-[99999] rounded-full opacity-0 -translate-x-1/2 -translate-y-1/2 blur-lg transition-all"></div>
+    <!-- Fallback Light Wave Overlay for Non-ViewTransition Browsers -->
+    <div id="lamp-light-overlay" class="pointer-events-none fixed inset-0 z-[99998] opacity-0 transition-opacity"></div>
+
+    <!-- Main Full-Screen Single-Viewport Content -->
+    <main class="w-full h-full flex flex-col overflow-hidden relative z-10">
+      <slot />
+    </main>
+
+    <!-- Global Archival Curatorial Tooltip -->
+    <ArchivalTooltip />
+
+    <script is:inline>
+      // Synthesize authentic studio clamp lamp switch click sound
+      let lampAudioCtx = null;
+      function playLampSound(toDark) {
+        try {
+          if (!lampAudioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) lampAudioCtx = new AC();
+          }
+          if (lampAudioCtx && lampAudioCtx.state === 'suspended') {
+            lampAudioCtx.resume().catch(() => {});
+          }
+          if (!lampAudioCtx) return;
+
+          const now = lampAudioCtx.currentTime;
+          // Metallic switch transient
+          const osc1 = lampAudioCtx.createOscillator();
+          const gain1 = lampAudioCtx.createGain();
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(toDark ? 880 : 1200, now);
+          osc1.frequency.exponentialRampToValueAtTime(toDark ? 220 : 380, now + 0.045);
+          gain1.gain.setValueAtTime(0.001, now);
+          gain1.gain.exponentialRampToValueAtTime(0.20, now + 0.004);
+          gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+          osc1.connect(gain1);
+          gain1.connect(lampAudioCtx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.055);
+
+          // Studio click
+          const osc2 = lampAudioCtx.createOscillator();
+          const gain2 = lampAudioCtx.createGain();
+          osc2.type = 'square';
+          osc2.frequency.setValueAtTime(toDark ? 320 : 420, now + 0.008);
+          osc2.frequency.exponentialRampToValueAtTime(120, now + 0.065);
+          gain2.gain.setValueAtTime(0.001, now + 0.008);
+          gain2.gain.exponentialRampToValueAtTime(0.16, now + 0.015);
+          gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+          osc2.connect(gain2);
+          gain2.connect(lampAudioCtx.destination);
+          osc2.start(now + 0.008);
+          osc2.stop(now + 0.075);
+        } catch (e) {}
+      }
+
+      let isSwitchingTheme = false;
+
+      function setupThemeToggle() {
+        const btn = document.getElementById('theme-toggle-btn');
+        if (!btn) return;
+
+        btn.onclick = (e) => {
+          if (isSwitchingTheme) return;
+          isSwitchingTheme = true;
+
+          const isDark = document.documentElement.classList.contains('dark');
+          const willBeDark = !isDark;
+
+          // 1. Precise Lamp Coordinates in Top-Right Corner
+          const rect = btn.getBoundingClientRect();
+          const originX = rect.left + rect.width * 0.50;
+          const originY = rect.top + rect.height * 0.58;
+
+          const maxDist = Math.hypot(
+            Math.max(originX, window.innerWidth - originX),
+            Math.max(originY, window.innerHeight - originY)
+          );
+
+          playLampSound(willBeDark);
+
+          // 2. Bulb Light Flare Bloom Animation
+          const bloom = document.getElementById('lamp-flare-bloom');
+          if (bloom) {
+            bloom.style.left = `${originX}px`;
+            bloom.style.top = `${originY}px`;
+            bloom.style.width = '30px';
+            bloom.style.height = '30px';
+            bloom.style.backgroundColor = willBeDark ? '#FFEE32' : '#FFFFFF';
+            bloom.style.boxShadow = willBeDark 
+              ? '0 0 45px 22px rgba(255, 238, 50, 0.95), 0 0 90px 45px rgba(255, 46, 147, 0.65)'
+              : '0 0 50px 25px rgba(255, 255, 255, 0.95), 0 0 100px 50px rgba(0, 240, 255, 0.70)';
+
+            bloom.animate([
+              { opacity: 0, transform: 'translate(-50%, -50%) scale(0.6)' },
+              { opacity: 1, transform: 'translate(-50%, -50%) scale(2.8)', offset: 0.35 },
+              { opacity: 0, transform: 'translate(-50%, -50%) scale(4.2)' }
+            ], {
+              duration: 480,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+            });
+          }
+
+          // 3. View Transitions API Animation
+          if (document.startViewTransition) {
+            const transition = document.startViewTransition(() => {
+              if (willBeDark) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('art-portfolio-theme', 'dark');
+              } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('art-portfolio-theme', 'light');
+              }
+              updateThemeUI();
+            });
+
+            transition.ready.then(() => {
+              document.documentElement.animate(
+                {
+                  clipPath: [
+                    `circle(0px at ${originX}px ${originY}px)`,
+                    `circle(${maxDist * 1.05}px at ${originX}px ${originY}px)`
+                  ]
+                },
+                {
+                  duration: 650,
+                  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  pseudoElement: '::view-transition-new(root)'
+                }
+              ).onfinish = () => {
+                isSwitchingTheme = false;
+              };
+            }).catch(() => {
+              isSwitchingTheme = false;
+            });
+          } else {
+            // Fallback for browsers without View Transitions
+            const overlay = document.getElementById('lamp-light-overlay');
+            if (overlay) {
+              overlay.style.backgroundColor = willBeDark ? '#0A2619' : '#12442E';
+              overlay.style.clipPath = `circle(0px at ${originX}px ${originY}px)`;
+              overlay.style.opacity = '1';
+
+              const anim = overlay.animate(
+                [
+                  { clipPath: `circle(0px at ${originX}px ${originY}px)` },
+                  { clipPath: `circle(${maxDist * 1.05}px at ${originX}px ${originY}px)` }
+                ],
+                {
+                  duration: 600,
+                  easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+                }
+              );
+
+              anim.onfinish = () => {
+                if (willBeDark) {
+                  document.documentElement.classList.add('dark');
+                  localStorage.setItem('art-portfolio-theme', 'dark');
+                } else {
+                  document.documentElement.classList.remove('dark');
+                  localStorage.setItem('art-portfolio-theme', 'light');
+                }
+                updateThemeUI();
+                overlay.style.opacity = '0';
+                isSwitchingTheme = false;
+              };
+            } else {
+              if (willBeDark) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('art-portfolio-theme', 'dark');
+              } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('art-portfolio-theme', 'light');
+              }
+              updateThemeUI();
+              isSwitchingTheme = false;
+            }
+          }
+        };
+      }
+
+      setupThemeToggle();
+      document.addEventListener('astro:after-swap', setupThemeToggle);
+      document.addEventListener('DOMContentLoaded', setupThemeToggle);
+    </script>
+  </body>
+</html>
