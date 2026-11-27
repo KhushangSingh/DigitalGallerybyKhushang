@@ -1,37 +1,34 @@
-import sharp from 'sharp';
+import { imageSize } from 'image-size';
 import { HttpError } from './http.js';
 
-export const MAX_IMAGE_BYTES = 16 * 1024 * 1024;
-export const artworkBodyLimit = process.env.VERCEL === '1' ? 4 * 1024 * 1024 : MAX_IMAGE_BYTES;
-const LIMIT = 3000;
-const formats = new Set(['jpeg', 'png', 'webp', 'gif', 'tiff', 'heif', 'avif']);
-const sharpOptions = { limitInputPixels: 40_000_000, failOn: 'error' };
+export const artworkBodyLimit = 4 * 1024 * 1024;
+const maxPixels = 40_000_000;
 
-export async function normalizeWebp(bytes, maxBytes = MAX_IMAGE_BYTES) {
-  if (!bytes.length) throw new HttpError(400, 'Choose a readable image file.');
-  try {
-    const image = sharp(bytes, sharpOptions);
-    const input = await image.metadata();
-    if (!formats.has(input.format) || !input.width || !input.height) {
-      throw new HttpError(415, 'Choose a JPEG, PNG, WebP, GIF, TIFF, or AVIF image.');
-    }
-    if (bytes.length <= maxBytes && input.format === 'webp' && (input.pages ?? 1) === 1 && !input.orientation &&
-        !input.exif && !input.iptc && !input.xmp && !input.icc && input.width <= LIMIT && input.height <= LIMIT) {
-      await image.stats();
-      return { bytes, width: input.width, height: input.height };
-    }
-    let edge = LIMIT;
-    for (;;) {
-      const { data, info } = await image.clone().autoOrient()
-        .resize(edge, edge, { fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 88, effort: 4 })
-        .toBuffer({ resolveWithObject: true });
-      if (data.length <= maxBytes) return { bytes: data, width: info.width, height: info.height };
-      edge = Math.floor(Math.max(info.width, info.height) * .75);
-      if (edge < 320) throw new HttpError(413, 'The converted image is too large.');
-    }
-  } catch (error) {
-    if (error instanceof HttpError) throw error;
-    throw new HttpError(422, 'This image could not be decoded or exceeds the pixel limit.');
+export function readWebpSize(bytes) {
+  if (bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'RIFF' ||
+      bytes.toString('ascii', 8, 12) !== 'WEBP' || bytes.readUInt32LE(4) !== bytes.length - 8) {
+    throw new HttpError(415, 'Choose a WebP image.');
   }
+
+  let imageChunks = 0;
+  for (let start = 12; start < bytes.length;) {
+    if (start + 8 > bytes.length) throw new HttpError(422, 'This WebP file is incomplete.');
+    const name = bytes.toString('ascii', start, start + 4);
+    const size = bytes.readUInt32LE(start + 4);
+    start += 8 + size + (size % 2);
+    if (start > bytes.length) throw new HttpError(422, 'This WebP file is incomplete.');
+    if (name === 'VP8 ' || name === 'VP8L') imageChunks++;
+    if (name === 'ANIM' || name === 'ANMF') throw new HttpError(415, 'Choose a still WebP image.');
+  }
+  if (imageChunks !== 1) throw new HttpError(422, 'This WebP file has no readable image.');
+
+  let dimensions;
+  try { dimensions = imageSize(bytes); } catch {
+    throw new HttpError(422, 'This WebP image has invalid dimensions.');
+  }
+  const { width, height, type } = dimensions;
+  if (type !== 'webp' || !width || !height || width * height > maxPixels) {
+    throw new HttpError(422, 'Choose a WebP image with no more than 40 megapixels.');
+  }
+  return { width, height };
 }

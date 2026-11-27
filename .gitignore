@@ -24,5 +24,8 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# Generated WebP artwork cache
-public/artwork-webp/
+# Keep local WebP experiments outside the bundled books out of Git.
+public/artwork-webp/*
+!public/artwork-webp/artworks/
+public/artwork-webp/artworks/*
+!public/artwork-webp/artworks/book-*/

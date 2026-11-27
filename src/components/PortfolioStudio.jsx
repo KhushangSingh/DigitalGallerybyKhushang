@@ -4,7 +4,6 @@ import SpineColorPicker from './SpineColorPicker.jsx';
 import { coverTextColors } from '../utils/bookDimensions.js';
 import { DEFAULT_PAGE_FRAME } from '../utils/pageImageFrame.js';
 import { studioImage } from '../utils/studioImages.js';
-import { encodeBrowserWebp } from '../utils/webpClient.js';
 import { TABLETOPS } from '../utils/tabletops.js';
 
 async function studioRequest(path, body, asJson = true) {
@@ -19,20 +18,9 @@ async function studioRequest(path, body, asJson = true) {
 }
 
 async function uploadArtwork(file, uploadLimit) {
-  if (file.size > uploadLimit) {
-    let image;
-    try { ({ image } = await encodeBrowserWebp(file, uploadLimit)); }
-    catch { throw new Error('This image exceeds the upload limit and could not be compressed. Try a smaller JPEG, PNG or WebP.'); }
-    return studioRequest('/api/studio/upload', image, false);
-  }
-  try {
-    return await studioRequest('/api/studio/upload', file, false);
-  } catch (error) {
-    if (error.status !== 415 && error.status !== 422) throw error;
-    let image;
-    try { ({ image } = await encodeBrowserWebp(file, uploadLimit)); } catch { throw error; }
-    return studioRequest('/api/studio/upload', image, false);
-  }
+  if (!/\.webp$/i.test(file.name)) throw new Error('Choose a .webp file.');
+  if (file.size > uploadLimit) throw new Error('Choose a WebP image that is 4 MB or smaller.');
+  return studioRequest('/api/studio/upload', file, false);
 }
 
 function move(items, index, offset) {
@@ -50,7 +38,7 @@ function ImageInput({ onChoose, children, multiple = false }) {
   return (
     <label className="studio-button studio-image-input">
       {children}
-      <input className="sr-only" type="file" accept="image/*" multiple={multiple} onChange={(event) => {
+      <input className="sr-only" type="file" accept=".webp,image/webp" multiple={multiple} onChange={(event) => {
         const files = Array.from(event.currentTarget.files);
         event.currentTarget.value = '';
         if (files.length) onChoose(files);
@@ -208,8 +196,8 @@ export default function PortfolioStudio({ initialGallery, coverFiles, uploadLimi
         if (target === 'cover') coverFields({ image: uploaded[0].image });
         else if (target === 'replace') editPage(replaceId, { image: uploaded[0].image, frame: { ...DEFAULT_PAGE_FRAME } });
         else editBook((entry) => ({ ...entry, pages: [...entry.pages, ...uploaded] }));
-        setFeedback(uploaded.length === 1 ? 'Image added as WebP. Save the draft to keep this change.' :
-          uploaded.length + ' images added as WebP. Save the draft to keep these changes.');
+        setFeedback(uploaded.length === 1 ? 'Image added. Save the draft to keep this change.' :
+          uploaded.length + ' images added. Save the draft to keep these changes.');
       }
       if (failures.length || files.length > room) {
         setError([...failures, ...(files.length > room ? ['Only the images that fit were added.'] : [])].join(' '));
@@ -346,7 +334,7 @@ export default function PortfolioStudio({ initialGallery, coverFiles, uploadLimi
                     <span role="status">Removed {removed.page.title}.</span>
                     <button type="button" className="studio-button" disabled={book.pages.length >= 150} onClick={undoRemove}>Undo removal</button>
                   </div>}
-                  {!book.pages.length && <p className="studio-muted">Add images to fill the book.</p>}
+                  {!book.pages.length && <p className="studio-muted">Add still WebP images up to 4 MB each.</p>}
                   <ol className="studio-pages">
                     {book.pages.map((page, position) => (
                       <li key={page.id}>

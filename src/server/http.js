@@ -55,7 +55,7 @@ export function endpoint(handler) {
       return await handler(context);
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status);
-      console.error('Gallery request failed:', error?.code || error?.message || 'Unknown error');
+      console.error('Gallery request failed:', error?.code || error?.name || 'Unknown error');
       return json({ error: 'The gallery could not complete this request. Please try again.' }, 500);
     }
   };

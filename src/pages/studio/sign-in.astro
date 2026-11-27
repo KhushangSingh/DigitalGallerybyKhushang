@@ -1,77 +1,50 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { boundedBody, sameOrigin } from '../../server/http.js';
-import { currentOwner, isOwner, siteOrigin, studioConfigured, studioDatabase } from '../../server/studioAuth.js';
+import { boundedBody, HttpError, sameOrigin } from '../../server/http.js';
+import { currentOwner, signInOwner, siteOrigin, studioConfigured } from '../../server/studioAuth.js';
 import '../../styles/studio.css';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-if (await currentOwner(Astro)) return Astro.redirect('/studio/', 303);
-
-let step = 'email';
-let email = '';
 let feedback = '';
-if (studioConfigured && Astro.request.method === 'POST') {
-  try {
+
+try {
+  if (await currentOwner(Astro)) return Astro.redirect('/studio/', 303);
+  if (studioConfigured && Astro.request.method === 'POST') {
     sameOrigin(Astro, siteOrigin(Astro));
     const bytes = await boundedBody(Astro.request, 4096);
     const contentType = Astro.request.headers.get('Content-Type') || 'application/x-www-form-urlencoded';
     const form = await new Response(new Uint8Array(bytes), { headers: { 'Content-Type': contentType } }).formData();
-    email = String(form.get('email') || '').trim().toLowerCase().slice(0, 254);
-    const action = form.get('action');
-    const db = studioDatabase(Astro);
-    if (action === 'verify') {
-      step = 'code';
-      const token = String(form.get('code') || '').trim();
-      const verified = /^[0-9]{6}$/.test(token) ? await db.auth.verifyOtp({ email, token, type: 'email' }) : null;
-      if (verified && !verified.error && await isOwner(db, verified.data.user)) return Astro.redirect('/studio/', 303);
-      if (verified?.data.session) await db.auth.signOut({ scope: 'local' });
-      feedback = 'That code could not sign you in. Check the code and use the studio owner email.';
-    } else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-      step = 'code';
-    } else {
-      feedback = 'Enter the email address for the studio owner.';
-    }
-  } catch {
-    feedback = 'Could not start sign-in. Try again.';
+    if (await signInOwner(Astro, form.get('password'))) return Astro.redirect('/studio/', 303);
+    Astro.response.status = 401;
+    feedback = 'That password could not sign you in.';
   }
+} catch (error) {
+  Astro.response.status = error instanceof HttpError ? error.status : 503;
+  feedback = error instanceof HttpError ? error.message : 'The studio is temporarily unavailable. Try again.';
+  if (!(error instanceof HttpError)) console.error('Studio sign-in failed:', error?.code || error?.name || 'Unknown error');
 }
 ---
 
 <Layout title="Sign in to Portfolio Studio | ArtProfile" studio={false}>
   <div class="portfolio-studio studio-auth">
     <section class="studio-card">
-      <a href="/" class="studio-link" data-astro-reload>Public gallery</a>
+      <a href="/" class="studio-link" data-astro-reload>← Public gallery</a>
       <h1>Portfolio Studio</h1>
       {studioConfigured ? (
         <>
-          <p class="studio-muted">Sign in with the email address configured for the studio owner.</p>
+          <p class="studio-muted">Sign in with your studio password.</p>
           {feedback && <p role="alert" class="studio-error">{feedback}</p>}
-          {step === 'code' ? (
-            <form method="post" action="/studio/sign-in/" class="studio-form" data-astro-reload>
-              <input type="hidden" name="email" value={email} />
-              <label>One-time code
-                <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
-              </label>
-              <div class="studio-actions">
-                <button class="studio-button studio-primary" name="action" value="verify">Sign in</button>
-                <button class="studio-button" name="action" value="send" formnovalidate>Send another code</button>
-                <a class="studio-link" href="/studio/sign-in/">Change email</a>
-              </div>
-            </form>
-          ) : (
-            <form method="post" action="/studio/sign-in/" class="studio-form" data-astro-reload>
-              <label>Owner email
-                <input type="email" name="email" value={email} autocomplete="email" maxlength="254" required />
-              </label>
-              <button name="action" value="send" class="studio-button studio-primary">Email me a code</button>
-            </form>
-          )}
+          <form method="post" action="/studio/sign-in/" class="studio-form" data-astro-reload>
+            <label>Studio password
+              <input type="password" name="password" autocomplete="current-password" required maxlength="256" />
+            </label>
+            <button class="studio-button studio-primary">Sign in</button>
+          </form>
         </>
       ) : (
-        <p role="status" class="studio-muted">Connect the portfolio’s Supabase project to sign in. The setup is in the project README.</p>
+        <p role="status" class="studio-muted">Set up MongoDB and a studio password to sign in.</p>
       )}
     </section>
   </div>

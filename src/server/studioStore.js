@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
+import { Binary } from 'mongodb';
 import { z } from 'astro/zod';
 import { legacyGallery } from '../data/profileContent.js';
 import { TABLETOPS } from '../utils/tabletops.js';
 import { HttpError } from './http.js';
-import { publicDatabase, studioConfigured } from './studioAuth.js';
-import { artworkBodyLimit, normalizeWebp } from './webp.js';
-
-const bucket = 'artprofile-artwork';
+import { databaseConfigured, galleryDatabase } from './mongo.js';
+import { readWebpSize } from './webp.js';
 const keyPattern = /^[a-f0-9]{64}\.webp$/;
 const localImage = /^\/(?:book-covers|artworks|artwork-webp\/(?:book-covers|artworks))\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.webp$/i;
 const mediaImage = /^\/media\/[a-f0-9]{64}\.webp$/;
@@ -50,29 +49,38 @@ const contentSchema = z.object({
   books: z.array(book).max(60).refine((books) => new Set(books.map(({ id }) => id)).size === books.length),
 });
 const saveSchema = z.object({
-  revision: z.number().int().min(0).max(2147483646),
+  revision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1).max(2147483646),
   publish: z.boolean(),
   content: contentSchema,
 });
 
+const galleryId = 'artprofile';
+
+function artworkKeys(content) {
+  const keys = new Set();
+  for (const book of content.books) {
+    for (const path of [book.cover.image, ...book.pages.map((entry) => entry.image)]) {
+      if (path?.startsWith('/media/')) keys.add(path.slice('/media/'.length));
+    }
+  }
+  return [...keys];
+}
+
 export async function liveGallery() {
-  if (!studioConfigured) return legacyGallery();
-  const { data, error } = await publicDatabase().from('art_profile_live').select('content').eq('id', 1).maybeSingle();
-  if (error) throw new HttpError(503, 'The gallery is temporarily unavailable.');
-  return data?.content ?? legacyGallery();
+  if (!databaseConfigured) return legacyGallery();
+  const gallery = await galleryDatabase().collection('galleries').findOne({ _id: galleryId }, { projection: { 'live.content': 1 } });
+  return gallery?.live?.content ?? legacyGallery();
 }
 
 export async function draftGallery(db) {
-  const [draft, live] = await Promise.all([
-    db.from('art_profile_draft').select('content,revision').eq('id', 1).maybeSingle(),
-    db.from('art_profile_live').select('revision,published_at').eq('id', 1).maybeSingle(),
-  ]);
-  if (draft.error || live.error) throw new HttpError(503, 'The studio could not load the gallery.');
+  const state = await db.collection('galleries').findOne(
+    { _id: galleryId }, { projection: { draft: 1, revision: 1, 'live.revision': 1, 'live.publishedAt': 1 } },
+  );
   return {
-    content: draft.data?.content ?? legacyGallery(),
-    revision: draft.data?.revision ?? 0,
-    liveRevision: live.data?.revision ?? 0,
-    publishedAt: live.data?.published_at ?? null,
+    content: state?.draft ?? legacyGallery(),
+    revision: state?.revision ?? 0,
+    liveRevision: state?.live?.revision ?? 0,
+    publishedAt: state?.live?.publishedAt ?? null,
   };
 }
 
@@ -84,32 +92,53 @@ export async function saveDraft(db, raw) {
     throw new HttpError(400, 'Check ' + (path || 'the gallery fields') + '. ' + issue.message);
   }
   const { content, revision, publish } = result.data;
-  const resultSave = await db.rpc('save_art_profile', { p_expected: revision, p_content: content, p_publish: publish });
-  if (resultSave.error?.code === '40001') {
-    throw new HttpError(409, 'The gallery changed in another tab. Reopen the studio before saving again.');
+  const keys = artworkKeys(content);
+  if (keys.length) {
+    const found = await db.collection('artwork').countDocuments({ _id: { $in: keys } });
+    if (found !== keys.length) throw new HttpError(400, 'One or more images are unavailable. Check your pages and covers.');
   }
-  if (resultSave.error?.code === '22023') {
-    throw new HttpError(400, 'One or more images are unavailable. Check your pages and covers.');
+
+  const now = new Date();
+  const updated = { draft: content, revision: revision + 1, updatedAt: now };
+  if (publish) {
+    const publicContent = {
+      ...content,
+      books: content.books.filter((book) => book.visible).map(({ visible, ...book }) => book),
+    };
+    updated.live = { content: publicContent, revision: updated.revision, media: artworkKeys(publicContent), publishedAt: now };
   }
-  if (resultSave.error) throw resultSave.error;
-  return { revision: resultSave.data, content };
+  const galleries = db.collection('galleries');
+  if (revision === 0) {
+    try {
+      await galleries.insertOne({ _id: galleryId, ...updated });
+      return { revision: updated.revision, content };
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+    }
+  } else {
+    const saved = await galleries.updateOne({ _id: galleryId, revision }, { $set: updated });
+    if (saved.matchedCount) return { revision: updated.revision, content };
+  }
+  throw new HttpError(409, 'The gallery changed in another tab. Reopen the studio before saving again.');
 }
 
-export async function saveArtwork(db, upload) {
-  const { bytes, width, height } = await normalizeWebp(upload, artworkBodyLimit);
+export async function saveArtwork(db, bytes) {
+  const { width, height } = readWebpSize(bytes);
   const key = createHash('sha256').update(bytes).digest('hex') + '.webp';
-  const store = db.storage.from(bucket);
-  const { error } = await store.upload(key, bytes, { upsert: false, contentType: 'image/webp' });
-  if (error) {
-    const { data, error: checkError } = await store.exists(key);
-    if (checkError || !data) throw error;
+  try {
+    await db.collection('artwork').updateOne(
+      { _id: key },
+      { $setOnInsert: { bytes: new Binary(bytes), width, height, createdAt: new Date() } },
+      { upsert: true },
+    );
+  } catch (error) {
+    if (error?.code !== 11000) throw error;
   }
   return { image: '/media/' + key, width, height };
 }
 
 export async function artworkResponse(db, key, draft, request) {
   if (!keyPattern.test(key || '')) throw new HttpError(404, 'Image unavailable.');
-  const store = db.storage.from(bucket);
   const etag = '"' + key + '"';
   const headers = new Headers({
     'Cache-Control': draft ? 'private, no-store' : 'public, max-age=0, must-revalidate',
@@ -117,18 +146,13 @@ export async function artworkResponse(db, key, draft, request) {
     'X-Content-Type-Options': 'nosniff',
   });
   if (!draft) {
-    const manifest = await db.from('art_profile_live').select('id').eq('id', 1).contains('media', [key]).maybeSingle();
-    if (manifest.error) throw new HttpError(503, 'Artwork is temporarily unavailable.');
-    if (!manifest.data) throw new HttpError(404, 'Image unavailable.');
+    const published = await db.collection('galleries').findOne({ _id: galleryId, 'live.media': key }, { projection: { _id: 1 } });
+    if (!published) throw new HttpError(404, 'Image unavailable.');
     headers.set('ETag', etag);
     if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
   }
 
-  const { data, error } = await store.download(key);
-  if (error || !data) throw new HttpError(404, 'Image unavailable.');
-  if (data.size > artworkBodyLimit) {
-    const artwork = await normalizeWebp(Buffer.from(await data.arrayBuffer()), artworkBodyLimit);
-    return new Response(artwork.bytes, { headers });
-  }
-  return new Response(data, { headers });
+  const artwork = await db.collection('artwork').findOne({ _id: key }, { projection: { bytes: 1 } });
+  if (!artwork) throw new HttpError(404, 'Image unavailable.');
+  return new Response(artwork.bytes.value(), { headers });
 }

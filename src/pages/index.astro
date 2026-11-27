@@ -6,7 +6,7 @@ import { liveGallery } from '../server/studioStore.js';
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-cache');
 const content = await liveGallery().catch((error) => {
-  console.error('Could not load the published portfolio:', error.message);
+  console.error('Could not load the published portfolio:', error?.code || error?.name || 'Unknown error');
   Astro.response.status = 503;
   return null;
 });

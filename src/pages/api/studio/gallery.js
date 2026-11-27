@@ -7,5 +7,5 @@ export const prerender = false;
 export const POST = endpoint(async (context) => {
   sameOrigin(context, siteOrigin(context));
   const { db } = await requireOwner(context);
-  return json(await saveDraft(db, await bodyJson(context.request, 8 * 1024 * 1024)));
+  return json(await saveDraft(db, await bodyJson(context.request, 4 * 1024 * 1024)));
 });
