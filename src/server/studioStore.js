@@ -4,7 +4,7 @@ import { legacyGallery } from '../data/profileContent.js';
 import { TABLETOPS } from '../utils/tabletops.js';
 import { HttpError } from './http.js';
 import { publicDatabase, studioConfigured } from './studioAuth.js';
-import { normalizeWebp } from './webp.js';
+import { artworkBodyLimit, normalizeWebp } from './webp.js';
 
 const bucket = 'artprofile-artwork';
 const keyPattern = /^[a-f0-9]{64}\.webp$/;
@@ -96,7 +96,7 @@ export async function saveDraft(db, raw) {
 }
 
 export async function saveArtwork(db, upload) {
-  const { bytes, width, height } = await normalizeWebp(upload);
+  const { bytes, width, height } = await normalizeWebp(upload, artworkBodyLimit);
   const key = createHash('sha256').update(bytes).digest('hex') + '.webp';
   const store = db.storage.from(bucket);
   const { error } = await store.upload(key, bytes, { upsert: false, contentType: 'image/webp' });
@@ -126,5 +126,9 @@ export async function artworkResponse(db, key, draft, request) {
 
   const { data, error } = await store.download(key);
   if (error || !data) throw new HttpError(404, 'Image unavailable.');
+  if (data.size > artworkBodyLimit) {
+    const artwork = await normalizeWebp(Buffer.from(await data.arrayBuffer()), artworkBodyLimit);
+    return new Response(artwork.bytes, { headers });
+  }
   return new Response(data, { headers });
 }

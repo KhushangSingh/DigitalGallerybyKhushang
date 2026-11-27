@@ -1,35 +1,18 @@
 ---
-import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
 import Layout from '../../layouts/Layout.astro';
 import PortfolioStudio from '../../components/PortfolioStudio.jsx';
 import { currentOwner } from '../../server/studioAuth.js';
 import { draftGallery } from '../../server/studioStore.js';
 import '../../styles/studio.css';
-import { webpArtworkUrl } from '../../../scripts/artwork-webp.mjs';
+import { artworkBodyLimit } from '../../server/webp.js';
+
+declare const __ARTPROFILE_COVERS__: { url: string; name: string }[];
 
 export const prerender = false;
 const account = await currentOwner(Astro);
 if (!account) return Astro.redirect('/studio/sign-in/');
 const initialGallery = await draftGallery(account.db);
-const roots = ['public', 'dist/client', 'client'];
-let covers = [];
-for (const root of roots) {
-  const [original, converted] = await Promise.all([
-    readdir(join(process.cwd(), root, 'book-covers')).catch(() => []),
-    readdir(join(process.cwd(), root, 'artwork-webp/book-covers')).catch(() => []),
-  ]);
-  const urls = new Set([
-    ...original.filter((file) => /^[-a-z0-9_]+\.webp$/i.test(file)).map((file) => '/book-covers/' + file),
-    ...original.map((file) => webpArtworkUrl('/book-covers/' + file)).filter((url) => url.startsWith('/artwork-webp/')),
-    ...converted.filter((file) => /^[-a-z0-9_]+\.webp$/i.test(file)).map((file) => '/artwork-webp/book-covers/' + file),
-  ]);
-  covers = Array.from(urls).sort().map((url) => ({
-    url, name: url.split('/').at(-1).replace(/\.webp$/i, '').replaceAll('-', ' '),
-  }));
-  if (covers.length) break;
-}
 ---
 <Layout title="Portfolio Studio | ArtProfile" studio={false}>
-  <PortfolioStudio client:load initialGallery={initialGallery} coverFiles={covers} />
+  <PortfolioStudio client:load initialGallery={initialGallery} coverFiles={__ARTPROFILE_COVERS__} uploadLimit={artworkBodyLimit} />
 </Layout>

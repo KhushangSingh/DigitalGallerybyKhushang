@@ -9,7 +9,7 @@ export async function isWebpBlob(blob) {
   return name.startsWith('RIFF') && name.slice(8, 15) === 'WEBPVP8';
 }
 
-export async function encodeBrowserWebp(file) {
+export async function encodeBrowserWebp(file, maxBytes = MAX_IMAGE_BYTES) {
   if (!file.size || file.size > MAX_IMAGE_BYTES) throw new Error('Choose an image smaller than 16 MB.');
   const url = URL.createObjectURL(file);
   try {
@@ -25,10 +25,19 @@ export async function encodeBrowserWebp(file) {
     canvas.height = Math.max(1, Math.round(height * scale));
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Image conversion is unavailable.');
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const imageBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', .88));
-    if (imageBlob?.type !== 'image/webp' || !(await isWebpBlob(imageBlob))) throw new Error('Could not create a WebP image.');
-    return { image: imageBlob, dimensions: canvas.width + ' × ' + canvas.height };
+    for (;;) {
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const imageBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', .88));
+      if (imageBlob?.type !== 'image/webp') throw new Error('Could not create a WebP image.');
+      if (imageBlob.size <= maxBytes && await isWebpBlob(imageBlob)) {
+        return { image: imageBlob, dimensions: canvas.width + ' × ' + canvas.height };
+      }
+      if (Math.max(canvas.width, canvas.height) <= 320 || imageBlob.size <= maxBytes) {
+        throw new Error('Could not create a WebP image within the upload limit.');
+      }
+      canvas.width = Math.max(1, Math.floor(canvas.width * .75));
+      canvas.height = Math.max(1, Math.floor(canvas.height * .75));
+    }
   } finally {
     URL.revokeObjectURL(url);
   }

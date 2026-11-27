@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import BookshelfCurved from './BookshelfCurved.jsx';
-import OpenSketchbook from './OpenSketchbook.jsx';
+const loadSketchbook = () => import('./OpenSketchbook.jsx');
+const OpenSketchbook = lazy(loadSketchbook);
 
 export default function ArtGallery({ books }) {
   const [browseIndex, setBrowseIndex] = useState(0);
@@ -21,6 +22,10 @@ export default function ArtGallery({ books }) {
     setBrowseIndex(index);
     setIsOpen(openParam === '1' || openParam === 'true');
   }, [books]);
+
+  useEffect(() => {
+    if (selectedBook) loadSketchbook().catch(() => {});
+  }, [selectedBook]);
 
   function selectBook(book) {
     setSelectedBook(book);
@@ -69,7 +74,9 @@ export default function ArtGallery({ books }) {
         isOpen={isOpen}
       />
       {isOpen && selectedBook && (
-        <OpenSketchbook book={selectedBook} animateCoverOpen={animateCoverOpen} onClose={closeBook} />
+        <Suspense fallback={<p className="relative z-40 rounded bg-[#144833] px-5 py-3 text-xl" role="status">Opening sketchbook...</p>}>
+          <OpenSketchbook book={selectedBook} animateCoverOpen={animateCoverOpen} onClose={closeBook} />
+        </Suspense>
       )}
     </div>
   );

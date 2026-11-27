@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import * as THREE from 'three';
+import CoverInscription, { placeCoverInscription } from './CoverInscription.jsx';
+import { sketchbookEndSpread, sketchbookSpread } from '../utils/sketchbookSpread.js';
+import './cover-inscription.css';
 import { getPageImageLayout } from '../utils/pageImageFrame.js';
 import { playPaperRustle, playBookOpenSound, playBookCloseSound } from '../utils/audio.js';
-import { PAGE_WIDTH, PAGE_HEIGHT, COVER_SPINE_FRACTION, COVER_CORNER_FRACTION } from '../utils/bookDimensions.js';
+import { PAGE_WIDTH, PAGE_HEIGHT, COVER_SPINE_FRACTION, COVER_CORNER_FRACTION, coverTextColors } from '../utils/bookDimensions.js';
 
 /**
  * OpenSketchbook Component (400 GSM Cover & 300 GSM Archival 3D Paper Engine)
@@ -23,6 +26,8 @@ const SEGMENTS_Y = 24;
 export default function OpenSketchbook({ book, animateCoverOpen = false, onClose }) {
   const containerRef = useRef(null);
   const mountRef = useRef(null);
+  const coverInscription = useRef(null);
+  const coverSide = useRef(null);
   const sceneRef = useRef(null);
   const rendererRef = useRef(null);
   const animFrameRef = useRef(null);
@@ -54,7 +59,8 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
   const pages = book.pages || [];
   const totalPages = pages.length;
   // Spread 0: Inside Cover + Painting 1; remaining paintings across facing spreads
-  const totalSpreads = Math.max(1, Math.ceil((totalPages + 1) / 2));
+  const finalSpread = sketchbookEndSpread(totalPages);
+  const totalSpreads = finalSpread + 1;
 
   // Three.js Object References
   const meshesRef = useRef({
@@ -82,6 +88,9 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
   const renderScene = useCallback(() => {
     if (rendererRef.current && sceneRef.current && sceneRef.current.camera) {
       rendererRef.current.render(sceneRef.current.scene, sceneRef.current.camera);
+      if (coverSide.current || (coverInscription.current && !coverInscription.current.hidden)) {
+        placeCoverInscription(coverInscription.current, coverSide.current, meshesRef.current, sceneRef.current);
+      }
     }
   }, []);
 
@@ -273,8 +282,7 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // 100% solid, fully opaque off-white palette (zero opacity bleeding, crystal-clear text)
-    const textColor = '#F6F1E8';
-    const textMuted = '#DCD4C7';
+    const { primary: textColor, muted: textMuted } = coverTextColors(spineColor);
 
     // 2. Top-Right: Artist name
     ctx.textAlign = 'right';
@@ -343,9 +351,7 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    // Disable mipmaps to eliminate mipmap downsampling blur; force crisp 1:1 linear sampling
-    texture.generateMipmaps = false;
-    texture.minFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.magFilter = THREE.LinearFilter;
     if (rendererRef.current) {
       texture.anisotropy = rendererRef.current.capabilities?.getMaxAnisotropy?.() || 16;
@@ -366,14 +372,17 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
     canvas.height = 2560;
     const ctx = canvas.getContext('2d');
 
+    ctx.beginPath();
+    ctx.roundRect(0, 0, canvas.width, canvas.height, [0, 90, 90, 0]);
+    ctx.clip();
+
     // Matching leather/cloth ground
     const spineColor = targetBook.cover?.spineColor || '#3A281E';
     ctx.fillStyle = spineColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // 100% solid, fully opaque off-white palette (zero opacity bleeding, crystal-clear text)
-    const textColor = '#F6F1E8';
-    const textMuted = '#DCD4C7';
+    const { primary: textColor, muted: textMuted } = coverTextColors(spineColor);
 
     // Colophon in center without border
     const centerX = (canvas.width + 60) / 2;
@@ -389,9 +398,7 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    // Disable mipmaps to eliminate mipmap downsampling blur; force crisp 1:1 linear sampling
-    texture.generateMipmaps = false;
-    texture.minFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.magFilter = THREE.LinearFilter;
     if (rendererRef.current) {
       texture.anisotropy = rendererRef.current.capabilities?.getMaxAnisotropy?.() || 16;
@@ -400,35 +407,32 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
     return texture;
   }, []);
 
-  // Spread Page Resolution Helper: Spread 0 starts with inside cover + Painting 1!
-  const getSpreadPages = useCallback((spreadIdx) => {
-    let leftPage = null;
-    let rightPage = null;
-    let isLeftSpecial = null;
-    let isRightSpecial = null;
+  const getSpreadPages = useCallback((spread) => sketchbookSpread(pages, spread), [pages]);
 
-    if (spreadIdx === 0) {
-      isLeftSpecial = 'insideCover';
-      rightPage = pages[0] || null;
-    } else {
-      const leftPageIdx = spreadIdx * 2 - 1;
-      const rightPageIdx = spreadIdx * 2;
-      leftPage = pages[leftPageIdx] || null;
-      if (rightPageIdx < pages.length) {
-        rightPage = pages[rightPageIdx] || null;
-      } else {
-        isRightSpecial = 'insideBackCover';
-      }
-    }
-
-    return { leftPage, rightPage, isLeftSpecial, isRightSpecial };
-  }, [pages]);
+  const getRearLinerTexture = useCallback(() => {
+    const key = 'rear-liner';
+    if (texturesRef.current.has(key)) return texturesRef.current.get(key);
+    const canvas = document.createElement('canvas');
+    canvas.width = 180;
+    canvas.height = 250;
+    const ctx = canvas.getContext('2d');
+    ctx.beginPath();
+    ctx.roundRect(0, 0, canvas.width, canvas.height, [9, 0, 0, 9]);
+    ctx.clip();
+    ctx.fillStyle = book.cover?.spineColor || '#3A281E';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texturesRef.current.set(key, texture);
+    return texture;
+  }, [book.cover?.spineColor]);
 
   const resolvePageTexture = useCallback((page, specialType) => {
     if (specialType === 'insideCover') return getInsideCoverTexture(book);
     if (specialType === 'insideBackCover') return getInsideBackCoverTexture(book);
+    if (specialType === 'rearLiner') return getRearLinerTexture();
     return getTexture(page);
-  }, [book, getInsideCoverTexture, getInsideBackCoverTexture, getTexture]);
+  }, [book, getInsideCoverTexture, getInsideBackCoverTexture, getRearLinerTexture, getTexture]);
 
   // Dynamic GSM Paper Physics Engine:
   // - 400 GSM: Heavyweight rigid artboard / cover board (low arch, minimal wave lag, firm planar swing)
@@ -520,8 +524,6 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
 
     posFront.needsUpdate = true;
     posBack.needsUpdate = true;
-    frontGeom.computeVertexNormals();
-    backGeom.computeVertexNormals();
 
     // Subtle dynamic shading only while in mid-air (sinP peaks at mid-turn)
     const midAirShade = 1.0 - 0.12 * sinP;
@@ -560,6 +562,8 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
     if (!staticLeft || !staticRight) return;
 
     const current = getSpreadPages(spreadIdx);
+    coverSide.current = isTurnActive ? null : current.isLeftSpecial === 'insideCover' ? 'front'
+      : current.isRightSpecial === 'insideBackCover' ? 'back' : null;
 
     if (!isTurnActive) {
       // Normal flat spread: reveal both pages
@@ -1116,7 +1120,7 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
     };
 
     updateCameraFraming(width, height);
-    sceneRef.current = { scene, camera };
+    sceneRef.current = { scene, camera, width, height };
 
     // 2. High-Performance WebGL Renderer (Alpha transparent to blend into ambient dark desk)
     const renderer = new THREE.WebGLRenderer({
@@ -1342,6 +1346,7 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
       const h = mountRef.current.clientHeight;
       updateCameraFraming(w, h);
       rendererRef.current.setSize(w, h);
+      Object.assign(sceneRef.current, { width: w, height: h });
       renderScene();
     };
 
@@ -1392,6 +1397,9 @@ export default function OpenSketchbook({ book, animateCoverOpen = false, onClose
       <p role="status" className="sr-only" aria-live="polite">
         {visiblePages.map((page, index) => 'Page ' + (firstVisible + index + 1) + ', ' + page.title + (page.description ? '. ' + page.description : '')).join('. ')}
       </p>
+
+      <CoverInscription element={coverInscription} book={book} inscription={{ text: book.quotation || book.title, author: book.quoteAuthor }}
+        backOwner={book.artist || 'Studio Khushang Singh'} />
 
       {/* Floating Bottom Funky Studio Controls */}
       <div className="absolute bottom-5 sm:bottom-7 left-0 right-0 w-full flex items-center justify-between px-6 sm:px-12 md:px-16 lg:px-24 pointer-events-none z-30 select-none">

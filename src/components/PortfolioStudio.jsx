@@ -18,13 +18,19 @@ async function studioRequest(path, body, asJson = true) {
   return result;
 }
 
-async function uploadArtwork(file) {
+async function uploadArtwork(file, uploadLimit) {
+  if (file.size > uploadLimit) {
+    let image;
+    try { ({ image } = await encodeBrowserWebp(file, uploadLimit)); }
+    catch { throw new Error('This image exceeds the upload limit and could not be compressed. Try a smaller JPEG, PNG or WebP.'); }
+    return studioRequest('/api/studio/upload', image, false);
+  }
   try {
     return await studioRequest('/api/studio/upload', file, false);
   } catch (error) {
     if (error.status !== 415 && error.status !== 422) throw error;
     let image;
-    try { ({ image } = await encodeBrowserWebp(file)); } catch { throw error; }
+    try { ({ image } = await encodeBrowserWebp(file, uploadLimit)); } catch { throw error; }
     return studioRequest('/api/studio/upload', image, false);
   }
 }
@@ -86,7 +92,7 @@ function Appearance({ profile, onChange }) {
   );
 }
 
-export default function PortfolioStudio({ initialGallery, coverFiles }) {
+export default function PortfolioStudio({ initialGallery, coverFiles, uploadLimit }) {
   const [content, setContent] = useState(initialGallery.content);
   const [selected, setSelected] = useState(initialGallery.content.books[0]?.id || null);
   const [query, setQuery] = useState('');
@@ -188,7 +194,7 @@ export default function PortfolioStudio({ initialGallery, coverFiles }) {
       for (const [index, file] of chosen.entries()) {
         setBusy('Uploading image ' + (index + 1) + ' of ' + chosen.length + '…');
         try {
-          const { image } = await uploadArtwork(file);
+          const { image } = await uploadArtwork(file, uploadLimit);
           uploaded.push({
             id: crypto.randomUUID(),
             title: (file.name.replace(/\.[^.]+$/, '').trim() || 'Untitled artwork').slice(0, 256),

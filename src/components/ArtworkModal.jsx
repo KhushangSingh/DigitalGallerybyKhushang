@@ -33,9 +33,9 @@ export default function ArtworkModal({ artwork, onClose, onNext, onPrev, hasNext
         <button
           onClick={onClose}
           className="absolute top-4 right-4 sm:top-6 sm:right-6 px-3.5 py-1 rounded bg-[#FF2E93] text-white hover:bg-[#FFEE32] hover:text-[#121814] border-2 border-black shadow-[2px_2px_0px_#000] font-['Mouse_Memoirs'] text-base uppercase tracking-wider transition-colors cursor-pointer"
-          data-tooltip="Close Inspection Modal (Esc)"
+          type="button" aria-label="Close artwork"
         >
-          CLOSE [ESC]
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
         </button>
 
         {/* Left Column: Visual Artwork Frame */}

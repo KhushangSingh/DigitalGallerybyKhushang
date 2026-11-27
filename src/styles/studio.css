@@ -8,7 +8,7 @@
   overscroll-behavior: contain;
   color: var(--studio-text);
   background: #f0f6f1;
-  font: 1rem/1.5 system-ui, sans-serif;
+  font: 1rem/1.5 var(--font-body);
 }
 
 .portfolio-studio :is(h1, h2, h3, p) { margin: 0; }

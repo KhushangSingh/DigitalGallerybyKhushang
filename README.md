@@ -19,7 +19,15 @@ Sign in with your owner email code. Create, duplicate, show or hide, and reorder
    ```
 
 3. Configure custom SMTP and set the Auth email template to display `{{ .Token }}` so sign-in sends a six-digit code. Set the Supabase Site URL to your ArtProfile address. For a local test use `http://localhost:4323`.
-4. Copy [.env.example](.env.example) to `.env` and configure the ArtProfile Supabase URL, publishable key, and site origin. Use a Node host that supports the existing Sharp image conversion and enable `ARTPROFILE_REQUIRE_STUDIO=true` in production. Supply the environment at build and runtime, serve over HTTPS, and start the Node build with `npm start`.
+4. Copy [.env.example](.env.example) to `.env` and configure the ArtProfile Supabase URL, publishable key, and site origin. Enable `ARTPROFILE_REQUIRE_STUDIO=true` when the production studio is configured.
+
+## Deploy on Vercel
+
+Import this repository in Vercel. Use the Astro framework preset, the repository root, Node.js 24, `npm ci` to install dependencies and `npm run build` to build. The adapter generates the Vercel deployment output automatically. Vercel serves the artwork bundled with the repository from its CDN and runs the gallery and studio routes as Node.js functions.
+
+For the studio, add `ARTPROFILE_SUPABASE_URL`, `ARTPROFILE_SUPABASE_PUBLISHABLE_KEY` and `ARTPROFILE_REQUIRE_STUDIO=true` to the Production environment. Use ArtProfile’s Supabase project. Set `ARTPROFILE_SITE_URL` to the HTTPS origin of the production deployment once Vercel assigns it. Use that same origin as the Site URL in ArtProfile’s Supabase Auth settings. Choose a Vercel Function region near the Supabase project.
+
+Verify the public gallery at `/` and sign in as the owner at `/studio/`. Try uploading a representative artwork file, preview the draft and verify that publishing updates the public gallery. On Vercel, the studio compresses supported larger images to WebP in the browser before uploading them. For a large format your browser cannot decode, export it as JPEG, PNG or WebP first.
 
 ## Run locally
 

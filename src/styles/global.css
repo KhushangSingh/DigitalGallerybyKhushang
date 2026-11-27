@@ -8,13 +8,21 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Quintessential';
+  src: url('/fonts/quintessential.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: 'Mouse Memoirs', sans-serif;
-  --font-body: var(--font-display);
+  --font-body: 'Quintessential', 'Mouse Memoirs', serif;
   --font-sans: var(--font-display);
-  --font-serif: var(--font-display);
+  --font-serif: var(--font-body);
   --font-mono: 'Mouse Memoirs', monospace, sans-serif;
 }
 
@@ -42,7 +50,7 @@
   --book-shadow: rgba(0, 0, 0, 0.45);
   --shelf-wood: #0C2E1F;
   --font-display: 'Mouse Memoirs', sans-serif;
-  --font-body: var(--font-display);
+  --font-body: 'Quintessential', 'Mouse Memoirs', serif;
 }
 
 :root.dark, html.dark {
